@@ -1,4 +1,4 @@
-// Generated from work/trip-food.json; update the master, not this copy.
+// Generated from the corresponding work master.
 window.FOOD_DATA = {
   "version": "2026-11-28-food-1.1",
   "updated": "2026-11-28",
@@ -317,7 +317,7 @@ window.FOOD_DATA = {
       "date": "2027-01-02",
       "title": "二郎剑午饭：就近吃热食，冬季营业待核",
       "baselineBudget": 100,
-      "selectionNote": "12:30–13:30解决。两项都是现场条件选法，未声称某家冬季已营业；若无店，使用随车食物，不额外跑黑马河或茶卡。",
+      "selectionNote": "12:30–13:10吃午饭，13:30前准备返程。两项都是现场条件选法，未声称某家冬季已营业；若无店，使用随车食物，不额外跑黑马河或茶卡。",
       "options": [
         {
           "id": "lake-noodles",

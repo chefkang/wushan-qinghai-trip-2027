@@ -3,6 +3,7 @@
   const data = window.TRIP_DATA;
   const executionData = window.EXECUTION_DATA || {stages:[],tasks:[]};
   const foodData = window.FOOD_DATA || {meals:[]};
+  const lakePlayData = window.LAKE_PLAY_DATA || {};
   const $ = id => document.getElementById(id);
   const money = n => '¥' + Math.round(n).toLocaleString('zh-CN');
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -80,8 +81,44 @@
     document.querySelectorAll('[data-temple-toggle]').forEach(input=>{input.checked=state.route==='a'&&Boolean(state.temple);input.disabled=state.route==='b';});
     $('temple-mode-help').textContent=state.route==='b'?'仅A西宁方案可选；B跨城还车不安排塔尔寺。':state.temple?'已加入：当天约90–110 km，道路1.5–2.5小时，不含参观；预算与时间线同步更新。':'默认关闭：3号休息，午前退房寄存行李，仅开约40 km去机场。';
     $('sofitel-checkout-info').textContent=state.route==='a'&&!state.temple?'1月3日11:30–12:00前办理退房并寄存行李，贵重物品随身；下午取行李去机场，不默认延迟退房。':state.route==='a'?'选择塔尔寺后，1月3日09:00前退房装车，证件与贵重物品随身。':'兰州还车备选：1月3日09:00出发前完成退房装车，留出跨城道路时间。';
-    renderDay();renderDrivingOverview();renderBudget();renderExecution();renderFood();
+    renderDay();renderDrivingOverview();renderBudget();renderExecution();renderFood();renderVisuals();
   }
+  function renderVisuals(){
+    const routeImage=state.route==='b'?'assets/visuals/route-b.svg':'assets/visuals/route-a.svg';
+    $('route-visual-image').src=routeImage;$('route-visual-link').href=routeImage;
+    $('route-visual-image').alt=state.route==='b'?'B方案路线示意：兰州机场取车，武山婚礼，西宁及青海湖，3号自驾回兰州机场原店还车后飞长沙。示意图非导航、非实景。':'A主线路线示意：兰州机场取车，武山婚礼，西宁及青海湖，3号在西宁机场还车后飞长沙。示意图非导航、非实景。';
+    $('route-visual-summary').textContent=state.route==='b'?'B备选 · 兰州原店还车，3号跨城返程':state.temple?'A主线 · 西宁还车，已选塔尔寺':'A主线 · 西宁还车，3号留作休息';
+    const routeNotes=[`图示为${state.route==='b'?'B兰州返程':'A西宁返程'}的城市与路段骨架，点击图片可打开大图；不是导航地图。`];
+    if(state.route==='a'&&state.temple)routeNotes.push('你已选择塔尔寺，3号的额外支线和时间以动态执行清单为准。');
+    if(state.lakeMode==='city')routeNotes.push('你已选择2号市区备选，图中的青海湖段是原计划，当天不执行该支线。');
+    $('route-visual-caption').textContent=routeNotes.join('');
+    const dayNotes=['图展示四日主题与A/B返程对照，不是当前动态时间表；准确时段见下方文字。'];
+    if(state.route==='b')dayNotes.push('你当前选择B，3号需跨城去兰州机场，按下方B时间线执行。');
+    if(state.route==='a'&&state.temple)dayNotes.push('你已加塔尔寺，按A可选寺院时间线执行。');
+    if(state.lakeMode==='city')dayNotes.push('当前执行清单已改西宁市区，本图1月2日湖边仍为原计划参考。');
+    $('days-visual-caption').textContent=dayNotes.join('');
+    $('stays-visual-caption').textContent=state.hotel==='jinmao'?'图示默认美豪一晚、索菲特两晚；你已选择首晚金茂，当前住宿以金茂两间真实订单为准。此图不是房间实景。':'默认美豪一晚、索菲特两晚，两人各住一间；此图不是房间实景，房型、早餐与退改见下方酒店卡。';
+    $('rental-visual-caption').textContent=state.route==='b'?'当前B方案按“兰州原店15:00还车”一块执行，不能套用A的17:00；实际入口和会合位置以门店当天指引为准。':'当前A方案按“西宁17:00还车”一块执行，不能套用B的原店15:00；实际入口和会合位置以门店当天指引为准。';
+    renderLakePlay();
+  }
+  function renderLakePlay(){
+    const city=state.lakeMode==='city';
+    $('lake-play-card').classList.toggle('is-reference',city);
+    $('lake-play-title').textContent=lakePlayData.title||'1月2日：青海湖自驾怎么玩';
+    $('lake-play-mode').textContent=city?'1月2日执行市区备选 · 以下仅为湖区原计划参考':'湖区自驾原计划 · 出发前确认当日道路与开放';
+    $('lake-play-intro').textContent=lakePlayData.intro||'';
+    $('lake-play-city-notice').hidden=!city;$('lake-play-city-notice').textContent=city?(lakePlayData.cityNote||'已选市区备选，以下湖区玩法仅为原计划参考。'):'';
+    $('lake-play-visual-caption').textContent=city?'你已选市区备选，本图湖区玩法当天不执行，仅作原计划参考；不是导航地图。':'三段体验的自驾玩法示意，点击可看大图。图中不表示当年项目已开放，具体按官方答复与当日条件执行。';
+    $('lake-play-route').textContent=lakePlayData.route||'';$('lake-play-route-note').textContent=lakePlayData.routeNote||'';
+    $('lake-play-experiences').innerHTML=(lakePlayData.experiences||[]).map((experience,index)=>`<article><span class="lake-experience-label">体验 ${index+1}</span><h4>${escape(experience.title)}</h4><p>${escape(experience.text)}</p></article>`).join('');
+    $('lake-play-times').innerHTML=`<ol>${(lakePlayData.times||[]).map(item=>`<li><time>${escape(item[0])}</time><div><strong>${escape(item[1])}</strong><p>${escape(item[2])}</p></div></li>`).join('')}</ol>`;
+    const optional=lakePlayData.optionalProject||{};
+    $('lake-play-optional').innerHTML=`<h4>${escape(optional.title||'')}</h4><p>${escape(optional.text||'')}</p>${optional.budget?`<p class="lake-optional-budget">${escape(optional.budget)}</p>`:''}`;
+    const contact=lakePlayData.contact||{};
+    $('lake-play-contact').innerHTML=`<p class="lake-contact-line"><strong>${escape(contact.label||'官方咨询')}</strong>${contact.phone?`<a class="button primary" href="tel:${escape(contact.phone.replace(/[^\d+]/g,''))}">${escape(contact.phone)}</a>`:''}</p>${contact.script?`<pre class="execution-script">${escape(contact.script)}</pre><button type="button" class="button" id="copy-lake-script">复制咨询话术</button>`:''}${contact.sourceUrl?`<p class="lake-contact-source"><a href="${escape(contact.sourceUrl)}" target="_blank" rel="noopener">${escape(contact.sourceTitle||'咨询电话来源')}</a></p>`:''}`;
+    $('lake-play-stay-note').textContent=lakePlayData.stayNote||'';
+  }
+  $('lake-play-contact').addEventListener('click',async event=>{if(event.target.id!=='copy-lake-script'||!lakePlayData.contact||!lakePlayData.contact.script)return;try{await navigator.clipboard.writeText(lakePlayData.contact.script);showToast('咨询话术已复制，请确认后自行联系');}catch(_){showToast('复制未成功，可长按上方话术选择复制');}});
   document.querySelectorAll('[data-route]').forEach(button=>button.addEventListener('click',()=>{const previous=state.route;state.route=button.dataset.route;if(state.route==='b')state.temple=false;if(previous!==state.route)invalidateExecution('route');save();renderRoute();}));
   document.querySelectorAll('[data-temple-toggle]').forEach(input=>input.addEventListener('change',()=>{if(state.route!=='a')return;const previous=state.temple;state.temple=input.checked;if(previous!==state.temple)invalidateExecution('temple');save();renderRoute();}));
   document.querySelectorAll('[data-map]').forEach(link=>{link.href=map(link.dataset.map);link.target='_blank';link.rel='noopener';});
@@ -174,7 +211,7 @@
     $('print-execution').innerHTML=`<div class="execution-print-summary">当前${escape(state.route==='a'?'A西宁还车，'+(state.temple?'选塔尔寺':'3号休息'):'B兰州原店还车')}；2号${state.lakeMode==='city'?'执行市区备选（原预算保留，返后按实付结清）':'湖边计划，先核当日天气路况'}；${completed}/${steps.length}项由你标记完成。去程已出票，未作为清单任务预先勾选。完成状态只在本机保存，手机电脑不自动同步。以下打印包含当前方案所有任务，不受页面阶段和未完成筛选影响。${state.executionNotice?`<p>${escape(state.executionNotice)}</p>`:''}</div>${phases.map(phase=>`<h3 class="execution-print-stage">${escape(phase.title)}</h3>${steps.filter(step=>step.phase===phase.id).map(step=>`<article class="execution-print-task"><h3>${String(step.number).padStart(2,'0')} · ${escape(step.title)}</h3><p class="execution-print-status">${state.executionChecks[step.id]?'☑ 已标记完成':'☐ 待完成'} · ${escape(step.when||'')}</p>${executionDetailHTML(step,steps,true)}${step.links&&step.links.length?`<p class="execution-print-links">${executionLinks(step,true)}</p>`:''}</article>`).join('')}`).join('')}`;
   }
   $('execution-only-pending').addEventListener('change',()=>{state.executionOnlyPending=$('execution-only-pending').checked;save();renderExecution();});
-  $('execution-lake-mode').addEventListener('change',()=>{const selected=$('execution-lake-mode').value;if(!['lake','city'].includes(selected)||selected===state.lakeMode)return;state.lakeMode=selected;invalidateExecution('lake');save();renderExecution();renderFood();});
+  $('execution-lake-mode').addEventListener('change',()=>{const selected=$('execution-lake-mode').value;if(!['lake','city'].includes(selected)||selected===state.lakeMode)return;state.lakeMode=selected;invalidateExecution('lake');save();renderExecution();renderFood();renderVisuals();});
   $('execution-stage-tabs').addEventListener('click',event=>{const target=event.target.closest('[data-execution-phase]');if(!target)return;state.executionStage=target.dataset.executionPhase;save();renderExecution();});
   $('execution-next-button').addEventListener('click',()=>{const next=executionSteps().find(step=>!state.executionChecks[step.id]);if(!next)return;state.executionStage=next.phase;state.executionOnlyPending=false;save();renderExecution();const card=$('execution-task-'+next.id);if(card){card.scrollIntoView({block:'start',behavior:'smooth'});card.focus({preventScroll:true});}});
   $('execution-list').addEventListener('change',event=>{const target=event.target;if(!target.dataset.executionCheck)return;const id=target.dataset.executionCheck;if(!executionSteps().some(step=>step.id===id))return;state.executionChecks[id]=target.checked;save();renderExecution();});
@@ -276,7 +313,7 @@
     $('cost-rows').innerHTML=rows.map(row=>`<tr><th scope="row">${escape(row[0])}</th><td>${money(row[1])}${row[0]==='两人返程机票'?'<small style="display:block;white-space:normal">20 kg托运方案</small>':''}</td><td>${money(row[2])}${row[0]==='两人返程机票'?'<small style="display:block;white-space:normal">20 kg托运已核</small>':''}</td><td>${escape(row[3])}</td></tr>`).join('');
     $('table-total-a').textContent=money(totalA);$('table-total-b').textContent=money(totalB);
   }
-  Object.entries(inputs).forEach(([key,id])=>$(id).addEventListener('input',()=>{const previous=state[key];state[key]=$(id).value;if(key==='rentalA'||key==='rentalB')state[key+'Edited']=true;if(key==='hotel'&&previous!==state.hotel)invalidateExecution('hotel');save();$('hotel-price').disabled=state.hotel==='mehood';$('mehood-total').disabled=state.hotel!=='mehood';renderBudget();if(key==='hotel'){renderDay();renderExecution();renderFood();}}));
+  Object.entries(inputs).forEach(([key,id])=>$(id).addEventListener('input',()=>{const previous=state[key];state[key]=$(id).value;if(key==='rentalA'||key==='rentalB')state[key+'Edited']=true;if(key==='hotel'&&previous!==state.hotel)invalidateExecution('hotel');save();$('hotel-price').disabled=state.hotel==='mehood';$('mehood-total').disabled=state.hotel!=='mehood';renderBudget();if(key==='hotel'){renderDay();renderExecution();renderFood();renderVisuals();}}));
   $('reset-budget').addEventListener('click',()=>{if(state.temple)invalidateExecution('temple');if(state.hotel!==defaults.hotel)invalidateExecution('hotel');Object.keys(inputs).forEach(key=>state[key]=defaults[key]);state.rentalAEdited=false;state.rentalBEdited=false;state.temple=false;state.diningBudget=700;state.foodAppliedSignature='';save();fillInputs();renderRoute();showToast('已恢复已查报价和预算初始参数');});
   function renderChecklist(){
     $('checklist').innerHTML=data.checklist.map(([id,title,description])=>`<label class="check-item"><input type="checkbox" data-check="${id}" ${state.checks[id]?'checked':''}><span><strong>${escape(title)}</strong><small>${escape(description)}</small></span></label>`).join('');
@@ -287,6 +324,9 @@
   let toastTimer;
   function showToast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600);}
   $('print-button').addEventListener('click',()=>window.print());
+  let routeVisualWasOpen=true;
+  window.addEventListener('beforeprint',()=>{routeVisualWasOpen=$('route-visual-disclosure').open;$('route-visual-disclosure').open=true;});
+  window.addEventListener('afterprint',()=>{$('route-visual-disclosure').open=routeVisualWasOpen;});
   const hotelsPanel=$('panel-hotels'),mehood=hotelsPanel.querySelector('.alternative-hotel'),jinmao=hotelsPanel.querySelector('.hotel-card');
   hotelsPanel.insertBefore(mehood,jinmao);
   fillInputs();renderDayTabs();renderRoute();renderChecklist();save();
